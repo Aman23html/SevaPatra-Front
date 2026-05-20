@@ -1,0 +1,4 @@
+ {
+    "VITE_RAZORPAY_KEY_ID": "rzp_test_Sm56jq1Dok5z1W",
+    "VITE_BACKEND_HOST_URL":"http://localhost:3001"
+  }

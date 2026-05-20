@@ -1,0 +1,374 @@
+import React, { useState, useContext, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
+import { 
+  ShieldCheck, Mail, Lock, ArrowRight, Loader2,
+  AlertCircle, CheckCircle2, KeyRound, LogOut, Activity
+} from 'lucide-react';
+import { authDataContext } from '../Context/AuthContext'; 
+import Login from './Login';
+
+/* ========================================================================
+   MAIN ADMIN COMPONENT
+   ======================================================================== */
+const Admin = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  // Sync with localStorage and Navbar
+  useEffect(() => {
+    const checkAuth = () => {
+      setIsAuthenticated(localStorage.getItem("adminAuth") === "true");
+      setIsCheckingAuth(false);
+    };
+    checkAuth();
+    
+    // Listen for logout events triggered by the Navbar
+    window.addEventListener("adminAuthChange", checkAuth);
+    return () => window.removeEventListener("adminAuthChange", checkAuth);
+  }, []);
+
+  const handleLoginSuccess = () => {
+    localStorage.setItem("adminAuth", "true");
+    setIsAuthenticated(true);
+    window.dispatchEvent(new Event("adminAuthChange")); // Notify Navbar
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminAuth");
+    setIsAuthenticated(false);
+    window.dispatchEvent(new Event("adminAuthChange")); // Notify Navbar
+  };
+
+  if (isCheckingAuth) return <div className="min-h-screen bg-[#02040a]" />;
+
+  return (
+    <div className="relative min-h-[100dvh] bg-[#02040a] font-sans text-slate-200 selection:bg-cyan-500 selection:text-white flex flex-col items-center justify-center p-4 md:p-6 overflow-hidden">
+      
+      {/* Universal Background FX */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/noise.png')] opacity-[0.03] mix-blend-overlay" />
+        <div className="absolute top-[-10%] left-[-10%] w-[80vw] md:w-[50vw] h-[50vh] bg-blue-900/20 blur-[100px] md:blur-[150px] rounded-full mix-blend-screen transition-all duration-1000" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[80vw] md:w-[50vw] h-[50vh] bg-cyan-900/20 blur-[100px] md:blur-[150px] rounded-full mix-blend-screen transition-all duration-1000" />
+      </div>
+
+      <AnimatePresence mode="wait">
+        {!isAuthenticated ? (
+          <LoginScreen key="login" onLoginSuccess={handleLoginSuccess} />
+        ) : (
+          <AdminControlPanel key="panel" onLogout={handleLogout} />
+        )}
+      </AnimatePresence>
+
+    </div>
+  );
+};
+
+export default Admin;
+
+/* ========================================================================
+   LOGIN SCREEN COMPONENT
+   ======================================================================== */
+const LoginScreen = ({ onLoginSuccess }) => {
+  const navigate = useNavigate();
+  const context = useContext(authDataContext);
+  const serverUrl = context?.serverUrl || "http://localhost:5000"; 
+  
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [feedback, setFeedback] = useState({ type: "", message: "" }); 
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setFeedback({ type: "", message: "" });
+
+    try {
+      // let result = await axios.post(`${serverUrl}/api/auth/login`, { email, password });
+      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulated delay
+      
+      setFeedback({ type: "success", message: "Verification successful. Accessing portal..." });
+      
+      setTimeout(() => {
+        onLoginSuccess();
+      }, 1000);
+
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || "Invalid credentials. Please try again.";
+      setFeedback({ type: "error", message: errorMessage });
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.05, filter: "blur(10px)" }}
+      transition={{ duration: 0.5, ease: "easeInOut" }}
+      className="w-full max-w-md relative z-10"
+    >
+      <div className="bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-10 shadow-2xl">
+        <div className="flex flex-col items-center justify-center text-center mb-8 sm:mb-10">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-[0_0_30px_rgba(6,182,212,0.3)] mb-5 sm:mb-6">
+            <KeyRound className="w-6 h-6 sm:w-8 sm:h-8" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">ADMIN PORTAL</h1>
+          <p className="text-slate-400 text-xs sm:text-sm mt-2 font-medium">Authenticate to continue</p>
+        </div>
+
+        <AnimatePresence>
+          {feedback.message && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0, mb: 0 }}
+              animate={{ opacity: 1, height: "auto", mb: 20 }}
+              exit={{ opacity: 0, height: 0, mb: 0 }}
+              className="overflow-hidden"
+            >
+              <div className={`rounded-xl border p-3 sm:p-4 flex items-center gap-3 text-xs sm:text-sm font-bold ${
+                feedback.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+              }`}>
+                {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> : <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
+                <p>{feedback.message}</p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="email" className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Email Address</label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
+              </div>
+              <input type="email" id="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@organization.com" className="w-full bg-slate-950/50 border border-white/10 rounded-xl pl-11 sm:pl-12 pr-4 py-3 sm:py-3.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 focus:bg-slate-950 transition-all"/>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 pl-1">Password</label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
+              </div>
+              <input type="password" id="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full bg-slate-950/50 border border-white/10 rounded-xl pl-11 sm:pl-12 pr-4 py-3 sm:py-3.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 focus:bg-slate-950 transition-all"/>
+            </div>
+          </div>
+
+          <button type="submit" disabled={isLoading || feedback.type === 'success'} className="w-full mt-6 sm:mt-8 py-3.5 sm:py-4 rounded-xl font-bold text-sm uppercase tracking-widest text-white transition-all duration-300 relative overflow-hidden group shadow-xl disabled:opacity-80 disabled:cursor-not-allowed">
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-500 transition-transform duration-500 group-hover:scale-105" />
+            <span className="relative z-10 flex items-center justify-center gap-2 drop-shadow-md">
+              {isLoading ? <><Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> Authenticating...</> : feedback.type === 'success' ? <><CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" /> Access Granted</> : <>Login <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></>}
+            </span>
+          </button>
+        </form> */}
+        <Login />
+
+
+
+        <div className="pt-6 mt-6 border-t border-white/5 text-center">
+          <p className="text-slate-400 text-sm">Don't have an admin account?{' '}<button type="button" onClick={() => navigate("/signup")} className="text-cyan-400 font-bold hover:text-cyan-300 transition-colors border-b border-transparent hover:border-cyan-300 pb-0.5 ml-1">Apply Here</button></p>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+/* ========================================================================
+   ADMIN CONTROL PANEL COMPONENT
+   ======================================================================== */
+const AdminControlPanel = ({ onLogout }) => {
+  return (
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
+      animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="w-full max-w-md relative z-10"
+    >
+      <div className="bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-10 shadow-2xl">
+        <div className="flex flex-col items-center justify-center text-center mb-10">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-white shadow-[0_0_30px_rgba(16,185,129,0.3)] mb-6">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-black text-white tracking-tight">SYSTEM ACCESS GRANTED</h2>
+          <p className="text-slate-400 text-sm mt-2 font-medium">Welcome to the Admin Dashboard</p>
+        </div>
+
+        <div className="space-y-4">
+          <Link to="/Dailyact" className="block w-full">
+            <button className="w-full py-5 rounded-xl font-bold text-sm uppercase tracking-widest text-white transition-all duration-300 relative overflow-hidden group shadow-xl bg-white/5 border border-white/10 hover:border-cyan-500/50">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-cyan-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <span className="relative z-10 flex items-center justify-center gap-3">
+                <Activity className="w-5 h-5 text-cyan-400" /> Go to Daily Activity <ArrowRight className="w-4 h-4 text-cyan-400 group-hover:translate-x-1 transition-transform" />
+              </span>
+            </button>
+          </Link>
+
+          <button 
+            onClick={onLogout}
+            className="w-full py-4 rounded-xl font-bold text-xs uppercase tracking-widest text-rose-400 transition-all duration-300 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 flex items-center justify-center gap-2"
+          >
+            <LogOut className="w-4 h-4" /> Secure Logout
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+
+
+
+// Daily Activity
+
+
+// import React, { useContext, useMemo } from 'react';
+// import { motion } from 'framer-motion';
+// import { listingDataContext } from '../Context/ListingContext';
+// import Card from '../components/Card';
+// import { Activity, Sparkles, Layout, Zap, Flame } from 'lucide-react';
+
+// const DailyActivity = () => {
+//   const { listingData } = useContext(listingDataContext);
+
+//   // Split data: Top one for the spotlight, rest for the grid
+//   const featuredPost = useMemo(() => listingData?.[0], [listingData]);
+//   const otherPosts = useMemo(() => listingData?.slice(1) || [], [listingData]);
+
+//   const containerVars = {
+//     hidden: { opacity: 0 },
+//     show: { opacity: 1, transition: { staggerChildren: 0.2 } }
+//   };
+
+//   return (
+//     <div className="relative min-h-screen bg-[#fafafa] font-sans selection:bg-cyan-500 selection:text-white pb-40 overflow-hidden">
+      
+//       {/* --- ELITE BACKGROUND DESIGN --- */}
+//       {/* Top Black Section with Angled Cut */}
+//       <div className="absolute top-0 left-0 w-full h-[85vh] bg-[#05070a] z-0">
+//         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20" />
+//         <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-[#fafafa] to-transparent" />
+//       </div>
+
+//       {/* Floating Decorative Elements */}
+//       <div className="absolute top-40 right-[-10%] w-[40vw] h-[40vw] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none" />
+//       <div className="absolute top-[60vh] left-[-5%] w-[30vw] h-[30vw] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none" />
+
+//       <div className="container mx-auto max-w-[1500px] px-6 relative z-10 pt-32">
+        
+//         {/* --- HEADER SECTION --- */}
+//         <div className="flex flex-col mb-20">
+//           <motion.div 
+//             initial={{ opacity: 0, y: 20 }}
+//             animate={{ opacity: 1, y: 0 }}
+//             className="flex items-center gap-3 mb-6"
+//           >
+//             <span className="h-px w-12 bg-cyan-500" />
+//             <span className="text-cyan-500 font-black text-[11px] uppercase tracking-[0.4em]">Seva Patra Archives</span>
+//           </motion.div>
+          
+//           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+//             <motion.div 
+//               initial={{ opacity: 0, x: -30 }}
+//               animate={{ opacity: 1, x: 0 }}
+//               className="lg:col-span-8"
+//             >
+//               <h1 className="text-7xl md:text-9xl font-black text-white tracking-tighter leading-[0.85] italic uppercase">
+//                 Field <br />
+//                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-400 to-slate-600">Reports.</span>
+//               </h1>
+//             </motion.div>
+            
+//             <motion.div 
+//               initial={{ opacity: 0 }}
+//               animate={{ opacity: 1 }}
+//               transition={{ delay: 0.5 }}
+//               className="lg:col-span-4 pb-4"
+//             >
+//               <p className="text-slate-400 text-lg leading-relaxed border-l-2 border-white/10 pl-6 italic">
+//                 “Every milestone recorded here represents a life touched and a community empowered through consistent action.”
+//               </p>
+//             </motion.div>
+//           </div>
+//         </div>
+
+//         {/* --- DYNAMIC LAYOUT --- */}
+//         {listingData?.length > 0 ? (
+//           <motion.div variants={containerVars} initial="hidden" animate="show" className="space-y-20">
+            
+//             {/* FEATURED SPOTLIGHT (Large Wide Card) */}
+//             {featuredPost && (
+//               <motion.div 
+//                 variants={{ hidden: { opacity: 0, scale: 0.98 }, show: { opacity: 1, scale: 1 } }}
+//                 className="relative w-full h-[600px] rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl group"
+//               >
+//                 <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all duration-700 z-10" />
+//                 <img 
+//                   src={featuredPost.image1} 
+//                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" 
+//                   alt="Featured" 
+//                 />
+                
+//                 {/* Featured Content Overlay */}
+//                 <div className="absolute bottom-0 left-0 w-full p-10 md:p-16 z-20 flex flex-col md:flex-row justify-between items-end gap-8">
+//                   <div className="max-w-2xl">
+//                     <div className="flex items-center gap-3 mb-4">
+//                        <span className="bg-cyan-500 text-black px-3 py-1 text-[10px] font-black uppercase tracking-tighter rounded">Featured Impact</span>
+//                        <span className="text-white/60 text-xs font-mono">{new Date(featuredPost.date).toDateString()}</span>
+//                     </div>
+//                     <h2 className="text-4xl md:text-6xl font-black text-white leading-tight uppercase mb-4">{featuredPost.title}</h2>
+//                     <p className="text-white/70 line-clamp-2 text-lg font-medium">{featuredPost.description}</p>
+//                   </div>
+//                   <button className="h-20 w-20 rounded-full bg-white flex items-center justify-center text-black hover:bg-cyan-500 transition-colors shrink-0 shadow-xl shadow-black/20">
+//                     <Zap className="fill-current" />
+//                   </button>
+//                 </div>
+//               </motion.div>
+//             )}
+
+//             {/* ASYMMETRICAL GRID FOR REMAINING POSTS */}
+//             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+//               {otherPosts.map((list, index) => (
+//                 <motion.div 
+//                   key={list._id}
+//                   variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }}
+//                   className={index % 4 === 0 ? "lg:col-span-2" : ""}
+//                 >
+//                   <Card data={list} />
+//                 </motion.div>
+//               ))}
+//             </div>
+
+//           </motion.div>
+//         ) : (
+//           /* --- ELITE LOADING STATE --- */
+//           <div className="flex flex-col items-center justify-center py-60">
+//             <motion.div 
+//               animate={{ rotate: 360 }} 
+//               transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
+//               className="relative w-32 h-32 flex items-center justify-center"
+//             >
+//               <div className="absolute inset-0 border-t-2 border-cyan-500 rounded-full" />
+//               <Flame className="w-8 h-8 text-cyan-500 animate-pulse" />
+//             </motion.div>
+//             <h2 className="text-2xl font-black text-slate-900 mt-10 tracking-[0.5em] uppercase">Initializing</h2>
+//           </div>
+//         )}
+//       </div>
+
+//       {/* --- SIDEBAR TOOLBAR --- */}
+//       <div className="fixed right-10 top-1/2 -translate-y-1/2 hidden xl:flex flex-col gap-8 z-50">
+//         <div className="h-32 w-px bg-slate-200 mx-auto" />
+//         <p className="rotate-90 text-[10px] font-black tracking-[0.5em] text-slate-400 uppercase origin-center whitespace-nowrap">Scroll to explore</p>
+//         <div className="h-32 w-px bg-slate-200 mx-auto" />
+//       </div>
+
+//     </div>
+//   );
+// };
+
+// export default DailyActivity;
